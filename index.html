@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CherryHub Key System</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(to right, #ff9a9e, #fad0c4);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 { color: #fff; margin-bottom: 20px; }
+    .card {
+      background: #fff;
+      padding: 20px 30px;
+      border-radius: 15px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      width: 350px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    input {
+      width: 80%;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      background-color: #ff6f61;
+      color: #fff;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+    button:hover { background-color: #ff3b2e; }
+    .result {
+      margin-top: 15px;
+      font-weight: bold;
+      display: none;
+    }
+    .recent-keys {
+      margin-top: 15px;
+      font-size: 0.9em;
+      text-align: left;
+      background: #f7f7f7;
+      padding: 10px;
+      border-radius: 8px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <h1>CherryHub Key System</h1>
+
+  <div class="card">
+    <h2>Generate Key</h2>
+    <input type="hidden" id="adminToken" value="Cherrysultimatekey">
+    <button id="generateBtn">Generate Key</button>
+    <div id="generateResult" class="result"></div>
+    <div id="recentKeys" class="recent-keys"></div>
+  </div>
+
+  <div class="card">
+    <h2>Validate Key</h2>
+    <input type="text" id="keyInput" placeholder="Enter Key">
+    <input type="text" id="userInput" placeholder="Enter User ID">
+    <button id="validateBtn">Validate Key</button>
+    <div id="validateResult" class="result"></div>
+  </div>
+
+  <script>
+    const SERVER_URL = "https://cherryhub.onrender.com";
+    const recentKeysEl = document.getElementById("recentKeys");
+    const recentKeys = [];
+
+    // Generate Key
+    document.getElementById("generateBtn").addEventListener("click", async () => {
+      const adminToken = document.getElementById("adminToken").value;
+      const resultEl = document.getElementById("generateResult");
+      resultEl.style.display = "block";
+
+      try {
+        const res = await fetch(`${SERVER_URL}/generateKey`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ adminToken, durationHours: 24 })
+        });
+        const data = await res.json();
+
+        if (data.error) {
+          resultEl.textContent = `❌ Failed to generate key: ${data.error}`;
+        } else {
+          resultEl.textContent = `✅ Key generated: ${data.key}`;
+          navigator.clipboard.writeText(data.key);
+
+          // Add to recent keys
+          const expiresAt = new Date(data.expiresAt);
+          recentKeys.push({ key: data.key, expiresAt });
+          updateRecentKeys();
+        }
+      } catch (err) {
+        resultEl.textContent = `❌ Failed to generate key: ${err.message}`;
+      }
+    });
+
+    function updateRecentKeys() {
+      const now = new Date();
+      for (let i = recentKeys.length - 1; i >= 0; i--) {
+        if (recentKeys[i].expiresAt < now) recentKeys.splice(i, 1);
+      }
+
+      recentKeysEl.innerHTML = recentKeys.map(k => {
+        const diff = Math.floor((k.expiresAt - now)/1000);
+        const hours = Math.floor(diff / 3600);
+        const minutes = Math.floor((diff % 3600)/60);
+        const seconds = diff % 60;
+        return `🔑 ${k.key} — Expires in ${hours}h ${minutes}m ${seconds}s`;
+      }).join("<br>");
+    }
+
+    setInterval(updateRecentKeys, 1000);
+
+    // Validate Key
+    document.getElementById("validateBtn").addEventListener("click", async () => {
+      const key = document.getElementById("keyInput").value.trim();
+      const userId = document.getElementById("userInput").value.trim();
+      const resultEl = document.getElementById("validateResult");
+      resultEl.style.display = "block";
+
+      if (!key || !userId) {
+        resultEl.textContent = "⚠️ Please enter both a key and a userId.";
+        return;
+      }
+
+      try {
+        const res = await fetch(`${SERVER_URL}/validateKey`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key, userId })
+        });
+        const data = await res.json();
+
+        if (!data.valid) {
+          resultEl.textContent = "❌ Key is invalid, expired, or in use on another IP.";
+          return;
+        }
+
+        let expiresAt = new Date(data.expiresAt);
+        function updateCountdown() {
+          const now = new Date();
+          const diff = expiresAt - now;
+          if (diff <= 0) {
+            resultEl.textContent = "❌ Key has expired!";
+            clearInterval(intervalId);
+            return;
+          }
+          const hours = Math.floor(diff / 1000 / 60 / 60);
+          const minutes = Math.floor((diff / 1000 / 60) % 60);
+          const seconds = Math.floor((diff / 1000) % 60);
+          resultEl.textContent = `✅ Key is valid! Expires in ${hours}h ${minutes}m ${seconds}s`;
+        }
+        updateCountdown();
+        const intervalId = setInterval(updateCountdown, 1000);
+
+      } catch (err) {
+        resultEl.textContent = `❌ Failed to validate key: ${err.message}`;
+      }
+    });
+  </script>
+</body>
+</html>

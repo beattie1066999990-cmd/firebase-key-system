@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>✅ Key Validator</title>
+<style>
+  body {
+    margin: 0;
+    font-family: "Segoe UI", sans-serif;
+    background: linear-gradient(135deg,#43e97b,#38f9d7);
+    color: #333;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+  .container {
+    background: rgba(255,255,255,0.9);
+    padding: 40px;
+    border-radius: 15px;
+    text-align: center;
+    width: 350px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+  }
+  h1 { margin-bottom: 20px; color:#333; }
+  input {
+    padding: 12px;
+    font-size: 16px;
+    width: 80%;
+    margin: 10px 0;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+  }
+  button {
+    padding: 12px 25px;
+    font-size: 16px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    background: #1e90ff;
+    color: #fff;
+    transition: all 0.3s ease;
+  }
+  button:hover { background: #0c7cd5; }
+  .key-box {
+    margin-top: 20px;
+    padding: 15px;
+    font-weight: bold;
+    border-radius: 8px;
+    word-break: break-all;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Validate Your Key</h1>
+  <input type="text" id="keyInput" placeholder="Enter your key"><br>
+  <input type="text" id="userInput" placeholder="Enter your userId"><br>
+  <button id="validateBtn">Validate Key</button>
+  <div class="key-box" id="validateResult" style="display:none;"></div>
+</div>
+
+<script>
+const SERVER_URL = "http://localhost:3000";
+
+async function validateKey(key, userId) {
+  const resultEl = document.getElementById("validateResult");
+
+  try {
+    const res = await fetch(`${SERVER_URL}/validateKey`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key, userId })
+    });
+
+    const data = await res.json();
+    resultEl.style.display = "block";
+
+    if (!data.valid) {
+      resultEl.textContent = "❌ Key is invalid or expired.";
+      resultEl.style.background = "#ff6b6b";
+      resultEl.style.color = "#fff";
+      return;
+    }
+
+    // Countdown
+    let expiresAt = new Date(data.expiresAt);
+    function updateCountdown() {
+      const now = new Date();
+      const diff = expiresAt - now;
+
+      if (diff <= 0) {
+        resultEl.textContent = "❌ Key has expired!";
+        resultEl.style.background = "#ff6b6b";
+        resultEl.style.color = "#fff";
+        clearInterval(intervalId);
+        return;
+      }
+
+      const hours = Math.floor(diff / 1000 / 60 / 60);
+      const minutes = Math.floor((diff / 1000 / 60) % 60);
+      const seconds = Math.floor((diff / 1000) % 60);
+
+      resultEl.textContent = `✅ Key is valid! Expires in ${hours}h ${minutes}m ${seconds}s`;
+
+      if (diff <= 5 * 60 * 1000) {
+        resultEl.style.background = "#ff4757";
+        resultEl.style.color = "#fff";
+      } else {
+        resultEl.style.background = "#1e90ff";
+        resultEl.style.color = "#fff";
+      }
+    }
+
+    updateCountdown();
+    const intervalId = setInterval(updateCountdown, 1000);
+
+  } catch (err) {
+    alert("❌ Failed to validate key: " + err.message);
+  }
+}
+
+document.getElementById("validateBtn").addEventListener("click", () => {
+  const key = document.getElementById("keyInput").value.trim();
+  const userId = document.getElementById("userInput").value.trim();
+  if (!key || !userId) return alert("⚠️ Enter key and userId");
+
+  validateKey(key, userId);
+});
+</script>
+
+</body>
+</html>

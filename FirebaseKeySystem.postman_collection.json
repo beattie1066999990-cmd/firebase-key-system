@@ -1,0 +1,70 @@
+{
+  "info": {
+    "name": "Firebase Key System",
+    "_postman_id": "c1a2b3d4-5678-90ab-cdef-1234567890ab",
+    "description": "Test your Firebase key system endpoints",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Track Ad / Generate Key",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"userId\": \"player123\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/adWatched",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["adWatched"]
+        }
+      }
+    },
+    {
+      "name": "Validate Key",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"key\": \"YOUR_KEY_HERE\",\n    \"userId\": \"player123\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/validateKey",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["validateKey"]
+        }
+      }
+    },
+    {
+      "name": "Admin Generate Key",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"secret\": \"Cherrysultimatekey\",\n    \"durationHours\": 24\n}"
+        },
+        "url": {
+          "raw": "http://localhost:3000/admin/generateKey",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "3000",
+          "path": ["admin","generateKey"]
+        }
+      }
+    }
+  ]
+}
